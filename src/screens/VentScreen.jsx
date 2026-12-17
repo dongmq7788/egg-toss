@@ -24,6 +24,10 @@ const DEFAULT_CRIMES = {
   en: "Demanded weekend overtime\nMade promises and never delivered\nKept guilt-tripping the team",
 };
 
+function makeClip(kind) {
+  return new Audio("/audio/" + kind + ".wav?v=short2");
+}
+
 export default function VentScreen({ onBack, onComplete }) {
   const { lang, t } = useLanguage();
   const [phase, setPhase] = useState("setup");
@@ -50,7 +54,7 @@ export default function VentScreen({ onBack, onComplete }) {
     if (phase !== "battle") return;
     const pool = players.current;
     for (const kind of ["egg", "cabbage", "slap"]) {
-      const clip = new Audio("/audio/" + kind + ".wav");
+      const clip = makeClip(kind);
       clip.preload = "auto";
       pool.push({ kind, clip });
     }
@@ -64,12 +68,23 @@ export default function VentScreen({ onBack, onComplete }) {
     const clips = pool.filter(item => item.kind === kind);
     let player = clips.find(({ clip }) => clip.paused);
     if (!player && clips.length < 5) {
-      player = { kind, clip: new Audio("/audio/" + kind + ".wav") };
+      player = { kind, clip: makeClip(kind) };
       pool.push(player);
     }
     const { clip } = player || clips.reduce((a, b) => a.clip.currentTime > b.clip.currentTime ? a : b);
-    clip.currentTime = 0;
-    clip.play().catch(error => {
+    if (clip.currentTime) clip.currentTime = 0;
+    const start = performance.now();
+    if (kind !== "slap") {
+      // A slow media start must not play a stale hit after the decal lands.
+      clearTimeout(clip.cutoff);
+      clip.cutoff = setTimeout(() => clip.pause(), 380);
+    }
+    clip.play().then(() => {
+      const elapsed = (performance.now() - start) / 1000;
+      if (kind !== "slap" && !clip.paused && elapsed > clip.currentTime + .045 && elapsed < clip.duration) {
+        clip.currentTime = elapsed;
+      }
+    }).catch(error => {
       if (error.name === "AbortError" || !pool.some(item => item.clip === clip)) return;
       if (kind === "slap") window.GameAudio.slap();
       else window.GameAudio.throwWhoosh(kind);

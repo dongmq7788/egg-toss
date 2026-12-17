@@ -3,8 +3,9 @@ import { writeFileSync } from "node:fs";
 // Render short mono PCM clips, including the flight time before impact.
 const rate = 24000;
 for (const kind of ["egg", "cabbage", "slap"]) {
-  const contact = kind === "slap" ? 0 : 0.38;
-  const n = Math.round(rate * (contact + 0.42));
+  // The descending arc crosses the face before the 380 ms decal appears.
+  const contact = kind === "slap" ? 0 : 0.285;
+  const n = Math.round(rate * (kind === "slap" ? .42 : .355));
   const wav = Buffer.alloc(44 + n * 2);
   wav.write("RIFF");
   wav.writeUInt32LE(wav.length - 8, 4);
@@ -29,17 +30,23 @@ for (const kind of ["egg", "cabbage", "slap"]) {
     const pop = (hz, drop) => Math.sin(2 * Math.PI * (hz * u + drop * (1 - Math.exp(-40 * u))));
     let sample;
     if (u < 0) {
-      sample = (kind === "egg" ? mid - low : 2 * low) * 0.53 * Math.sin(Math.PI * t / contact) ** 2;
+      const flutter = (center, width) => Math.exp(-(((t - center) / width) ** 2));
+      sample = kind === "egg"
+        ? .13 * (mid - low) * flutter(.115,.059)
+        : (white - mid) * (.52 * flutter(.055,.024) + .7 * flutter(.142,.034) + .85 * flutter(.234,.028))
+          + .42 * low * flutter(.17,.1);
     } else if (kind === "slap") {
       sample = (white - low) * (1.6 * env(0,.021) + .75 * env(.012,.044)) + .65 * pop(245,5) * env(0,.042);
     } else if (kind === "egg") {
-      sample = white * (env(0,.012) + .6 * env(.023,.011)) + 2.3 * low * env(.01,.085)
-        + .7 * pop(158,8) * env(0,.056) + .23 * pop(410,12) * env(.074,.035);
+      // Brittle double crack, then a fast downward liquid chirp.
+      sample = (white - low) * (1.7 * env(0,.005) + 1.1 * env(.009,.004))
+        + .68 * pop(245,19) * env(.007,.019) + 1.1 * mid * env(.014,.014);
     } else {
-      sample = .73 * pop(125,4) * env(0,.075) + 1.6 * low * env(0,.1)
-        + (mid - low) * (env(0,.035) + .85 * env(.055,.04) + .5 * env(.115,.055));
+      // Broad, soft leaf slap without the egg's high click.
+      sample = .78 * pop(132,3) * env(0,.021) + 2.4 * low * env(0,.018);
     }
-    wav.writeInt16LE(Math.round(31000 * Math.tanh(1.65 * sample)), 44 + 2 * i);
+    const fade = kind === "slap" ? 1 : Math.min(1, (n - 1 - i) / (rate * .012));
+    wav.writeInt16LE(Math.round(31000 * fade * Math.tanh(1.65 * sample)), 44 + 2 * i);
   }
   writeFileSync(new URL("../public/audio/" + kind + ".wav", import.meta.url), wav);
 }
