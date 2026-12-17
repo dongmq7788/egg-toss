@@ -48,18 +48,16 @@ export default function VentScreen({ onBack, onComplete }) {
   const effects = useRef(null);
   const [sound, setSound] = useState(() => localStorage.getItem("basta-effects") !== "off");
 
-  useEffect(() => {
-    if (phase !== "battle") return;
-    const player = createEffects();
-    effects.current = player;
-    return () => {
-      player.stop();
-      effects.current = null;
-    };
-  }, [phase]);
+  useEffect(() => () => effects.current?.stop(), []);
+
+  function beginBattle() {
+    if (sound) effects.current = createEffects();
+    setPhase("battle");
+  }
 
   function playEffect(kind) {
-    effects.current?.play(kind);
+    effects.current ??= createEffects();
+    effects.current.play(kind);
   }
 
   useEffect(() => {
@@ -225,7 +223,7 @@ export default function VentScreen({ onBack, onComplete }) {
 
           <Button
             variant="vent"
-            onClick={() => setPhase("battle")}
+            onClick={beginBattle}
             style={{ width: "100%", height: 56, font: "700 18px var(--font-display)", marginTop: 16 }}
           >
             {t("开扔！", "LET FLY")}
@@ -256,7 +254,11 @@ export default function VentScreen({ onBack, onComplete }) {
           display: "flex", justifyContent: "space-between", alignItems: "center",
           padding: "76px 20px 8px",
         }}>
-          <button onClick={() => setPhase("setup")} style={{
+          <button onClick={() => {
+            effects.current?.stop();
+            effects.current = null;
+            setPhase("setup");
+          }} style={{
             background: "rgba(255,255,255,.7)", border: 0, color: "var(--vent-copy)",
             padding: "8px 12px", borderRadius: 999, cursor: "pointer",
             font: "600 13px var(--font-body)",
