@@ -178,17 +178,22 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
         {sinsToOffset > 0 && <OffsetBar offset={offsetCount} total={sinsToOffset} />}
 
         <div style={{
-          flex: 1, display: "flex", justifyContent: "center", alignItems: "center", position: "relative",
+          flex: 1, minHeight: 200, display: "flex", justifyContent: "center", alignItems: "center", position: "relative",
         }}>
           {ripples.map((r) => <div key={r.id} className="ripple" style={{ width: 220, height: 220 }} />)}
           {floats.map((f) => <div key={f.id} className="float-up" style={{ left: `${f.x}%`, top: "30%" }}>+1</div>)}
           <button
-            ref={fishRef}
             aria-label={t("敲木鱼", "Tap the wooden fish")}
             onClick={tap}
-            style={{ width: 240, height: 200, border: 0, background: "transparent", cursor: "pointer", padding: 0 }}
+            style={{
+              position: "absolute", inset: 0, margin: "auto", width: "min(320px, 100%)",
+              height: "min(280px, 100%)", display: "grid", placeItems: "center",
+              border: 0, background: "transparent", cursor: "pointer", padding: 0, touchAction: "manipulation",
+            }}
           >
-            <WoodenFishArt malletRef={malletRef} />
+            <span ref={fishRef} style={{ width: 240, height: 200, pointerEvents: "none" }}>
+              <WoodenFishArt malletRef={malletRef} />
+            </span>
           </button>
         </div>
 
