@@ -24,9 +24,7 @@ const DEFAULT_CRIMES = {
   en: "Demanded weekend overtime\nMade promises and never delivered\nKept guilt-tripping the team",
 };
 
-function makeClip(kind) {
-  return new Audio("/audio/" + kind + ".wav?v=short2");
-}
+import { createEffects } from "../audio/effects.js";
 
 export default function VentScreen({ onBack, onComplete }) {
   const { lang, t } = useLanguage();
@@ -47,48 +45,21 @@ export default function VentScreen({ onBack, onComplete }) {
   const stageRef = useRef(null);
   const idRef = useRef(0);
   const slapTickRef = useRef(0);
-  const players = useRef([]);
+  const effects = useRef(null);
   const [sound, setSound] = useState(() => localStorage.getItem("basta-effects") !== "off");
 
   useEffect(() => {
     if (phase !== "battle") return;
-    const pool = players.current;
-    for (const kind of ["egg", "cabbage", "slap"]) {
-      const clip = makeClip(kind);
-      clip.preload = "auto";
-      pool.push({ kind, clip });
-    }
+    const player = createEffects();
+    effects.current = player;
     return () => {
-      pool.splice(0).forEach(({ clip }) => clip.pause());
+      player.stop();
+      effects.current = null;
     };
   }, [phase]);
 
   function playEffect(kind) {
-    const pool = players.current;
-    const clips = pool.filter(item => item.kind === kind);
-    let player = clips.find(({ clip }) => clip.paused);
-    if (!player && clips.length < 5) {
-      player = { kind, clip: makeClip(kind) };
-      pool.push(player);
-    }
-    const { clip } = player || clips.reduce((a, b) => a.clip.currentTime > b.clip.currentTime ? a : b);
-    if (clip.currentTime) clip.currentTime = 0;
-    const start = performance.now();
-    if (kind !== "slap") {
-      // A slow media start must not play a stale hit after the decal lands.
-      clearTimeout(clip.cutoff);
-      clip.cutoff = setTimeout(() => clip.pause(), 380);
-    }
-    clip.play().then(() => {
-      const elapsed = (performance.now() - start) / 1000;
-      if (kind !== "slap" && !clip.paused && elapsed > clip.currentTime + .045 && elapsed < clip.duration) {
-        clip.currentTime = elapsed;
-      }
-    }).catch(error => {
-      if (error.name === "AbortError" || !pool.some(item => item.clip === clip)) return;
-      if (kind === "slap") window.GameAudio.slap();
-      else window.GameAudio.throwWhoosh(kind);
-    });
+    effects.current?.play(kind);
   }
 
   useEffect(() => {
@@ -272,7 +243,7 @@ export default function VentScreen({ onBack, onComplete }) {
         onClick={() => {
           setSound(!sound);
           localStorage.setItem("basta-effects", sound ? "off" : "on");
-          if (sound) players.current.forEach(({ clip }) => clip.pause());
+          if (sound) effects.current?.stop();
           else playEffect(weapon);
         }}
         style={{ position: "absolute", top: "max(16px, env(safe-area-inset-top))", left: 16,
