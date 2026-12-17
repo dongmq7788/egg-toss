@@ -128,6 +128,7 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
   const [ripples, setRipples] = useState([]);
   const [floats, setFloats] = useState([]);
   const fishRef = useRef(null);
+  const malletRef = useRef(null);
   const idRef = useRef(0);
 
   useEffect(() => {
@@ -137,19 +138,32 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
 
   function tap() {
     const id = ++idRef.current;
-    if (window.GameAudio) {
-      window.GameAudio.startBGM("buddhist");
-      window.GameAudio.fishTok();
-    }
-    setRipples((r) => [...r, { id }]);
-    setFloats((f) => [...f, { id, x: 40 + Math.random() * 20 }]);
-    setMerit((m) => m + 1);
-    fishRef.current?.animate(
-      [{ transform: "scale(1)" }, { transform: "scale(0.94)" }, { transform: "scale(1)" }],
-      { duration: 140, easing: "cubic-bezier(.2,.9,.3,1.4)" }
+    window.GameAudio && window.GameAudio.startBGM("buddhist");
+
+    malletRef.current?.getAnimations().forEach((animation) => animation.cancel());
+    malletRef.current?.animate(
+      [
+        { transform: "rotate(0deg)", offset: 0 },
+        { transform: "rotate(27deg)", offset: 0.43 },
+        { transform: "rotate(22deg)", offset: 0.56 },
+        { transform: "rotate(0deg)", offset: 1 },
+      ],
+      { duration: 290, easing: "cubic-bezier(.32,.04,.25,1)" }
     );
-    setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 800);
-    setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 900);
+
+    // Sound, bounce and merit land exactly when the mallet reaches the fish.
+    setTimeout(() => {
+      window.GameAudio && window.GameAudio.fishTok();
+      setRipples((r) => [...r, { id }]);
+      setFloats((f) => [...f, { id, x: 40 + Math.random() * 20 }]);
+      setMerit((m) => m + 1);
+      fishRef.current?.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(0.94)" }, { transform: "scale(1)" }],
+        { duration: 150, easing: "cubic-bezier(.2,.9,.3,1.4)" }
+      );
+    }, 120);
+    setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 920);
+    setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1020);
   }
 
   return (
@@ -173,7 +187,7 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
             onClick={tap}
             style={{ width: 240, height: 200, border: 0, background: "transparent", cursor: "pointer", padding: 0 }}
           >
-            <WoodenFishArt />
+            <WoodenFishArt malletRef={malletRef} />
           </button>
         </div>
 
@@ -190,7 +204,7 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
   );
 }
 
-function WoodenFishArt() {
+function WoodenFishArt({ malletRef }) {
   return (
     <svg viewBox="0 0 240 200" width="100%" height="100%">
       <defs>
@@ -212,6 +226,16 @@ function WoodenFishArt() {
       <circle cx="120" cy="40"  r="14" fill="#6B4528" />
       <circle cx="118" cy="38"  r="4"  fill="#A07248" opacity=".6" />
       <ellipse cx="80"  cy="65" rx="22" ry="10" fill="#E8B07A" opacity=".35" />
+      <g
+        ref={malletRef}
+        style={{ transformOrigin: "210px 25px", transformBox: "view-box" }}
+        aria-hidden="true"
+      >
+        <line x1="210" y1="25" x2="150" y2="78" stroke="#6A4429" strokeWidth="10" strokeLinecap="round" />
+        <line x1="207" y1="28" x2="153" y2="75" stroke="#A8764C" strokeWidth="3" strokeLinecap="round" opacity=".65" />
+        <rect x="132" y="66" width="38" height="24" rx="12" fill="#6B4327" transform="rotate(-7 151 78)" />
+        <rect x="136" y="69" width="30" height="7" rx="3.5" fill="#B47D4D" opacity=".7" transform="rotate(-7 151 78)" />
+      </g>
     </svg>
   );
 }

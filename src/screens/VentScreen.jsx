@@ -59,7 +59,7 @@ export default function VentScreen({ onBack, onComplete }) {
 
     if (window.GameAudio) {
       if (weapon === "slap") window.GameAudio.slap();
-      else window.GameAudio.splat(weapon);
+      else window.GameAudio.throwWhoosh(weapon);
     }
 
     if (crimes.length) {
@@ -93,6 +93,7 @@ export default function VentScreen({ onBack, onComplete }) {
 
     setTimeout(() => {
       setProjectiles((p) => p.filter((x) => x.id !== id));
+      window.GameAudio && window.GameAudio.splat(weapon);
       const stick = stickRef.current?.headRect();
       if (stick) {
         const size = 56 + Math.random() * 24;

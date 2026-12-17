@@ -1,5 +1,5 @@
 /* Audio engine — WebAudio synth, no external assets.
- * SFX: fishTok, slap, splat(kind), bell
+ * SFX: fishTok, slap, throwWhoosh(kind), splat(kind), bell
  * BGM: start(mode) / stop()  modes: buddhist | christian | muslim
  * Global: mute(bool), isMuted()
  */
@@ -82,14 +82,30 @@
     noise({ dur: 0.12, g: 0.5, lp: 4000, hp: 800 });
     tone({ f: 180, type: "sine", g: 0.25, attack: 0.001, decay: 0.08 });
   }
+  function throwWhoosh(kind = "egg") {
+    if (muted) return;
+    // A short air pass at launch. Cabbage is broader/heavier than an egg.
+    if (kind === "cabbage") {
+      noise({ dur: 0.24, g: 0.22, lp: 1900, hp: 180 });
+      tone({ f: 105, type: "triangle", g: 0.09, attack: 0.005, decay: 0.19 });
+    } else {
+      noise({ dur: 0.14, g: 0.16, lp: 4200, hp: 650 });
+      tone({ f: 290, type: "sine", g: 0.07, attack: 0.002, decay: 0.11 });
+    }
+  }
   function splat(kind = "egg") {
     if (muted) return;
     if (kind === "cabbage") {
-      noise({ dur: 0.22, g: 0.4, lp: 1600, hp: 60 });
-      tone({ f: 90, type: "triangle", g: 0.18, attack: 0.001, decay: 0.18 });
+      // Leafy rustle followed by a soft, heavy vegetable thud.
+      noise({ dur: 0.34, g: 0.46, lp: 1750, hp: 90 });
+      noise({ dur: 0.16, g: 0.22, lp: 5200, hp: 1300 });
+      tone({ f: 82, type: "triangle", g: 0.28, attack: 0.001, decay: 0.24 });
     } else {
-      noise({ dur: 0.18, g: 0.35, lp: 2400, hp: 200 });
-      tone({ f: 140, type: "sine", g: 0.22, attack: 0.001, decay: 0.1 });
+      // Wet egg splat with a small shell crack and yolk-heavy pop.
+      noise({ dur: 0.2, g: 0.42, lp: 3000, hp: 180 });
+      noise({ dur: 0.045, g: 0.25, lp: 7600, hp: 2600 });
+      tone({ f: 165, type: "sine", g: 0.3, attack: 0.001, decay: 0.12 });
+      tone({ f: 72, type: "triangle", g: 0.16, attack: 0.001, decay: 0.17 });
     }
   }
   function bell() {
@@ -250,7 +266,7 @@
   }
 
   window.GameAudio = {
-    fishTok, slap, splat, bell,
+    fishTok, slap, throwWhoosh, splat, bell,
     startBGM, stopBGM, bgmPause, bgmResume, unlock,
     setMuted, isMuted: () => muted, currentMode: () => requestedMode,
   };
