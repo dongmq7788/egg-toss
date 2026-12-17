@@ -129,16 +129,62 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
   const [floats, setFloats] = useState([]);
   const fishRef = useRef(null);
   const malletRef = useRef(null);
+  const localPlayer = useRef(null);
+  const fileInput = useRef(null);
+  const trackUrl = useRef(null);
+  const [track, setTrack] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [muted, setMuted] = useState(() => window.GameAudio.isMuted());
   const idRef = useRef(0);
+
+  function releaseTrack() {
+    if (!trackUrl.current) return;
+    URL.revokeObjectURL(trackUrl.current);
+    trackUrl.current = null;
+  }
+
+  function restoreDefault(error = false) {
+    releaseTrack();
+    const player = localPlayer.current;
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    setTrack("");
+    setFailed(error);
+    window.GameAudio.startBGM("buddhist");
+  }
+
+  function chooseMusic(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = "";
+    const player = localPlayer.current;
+    window.GameAudio.stopBGM();
+    releaseTrack();
+    const url = URL.createObjectURL(file);
+    trackUrl.current = url;
+    setFailed(false);
+    setTrack(file.name);
+    player.src = url;
+    player.muted = muted;
+    player.play().catch(error => {
+      if (trackUrl.current === url && error.name === "NotSupportedError") restoreDefault(true);
+    });
+  }
 
   useEffect(() => {
     window.GameAudio && window.GameAudio.startBGM("buddhist");
-    return () => window.GameAudio && window.GameAudio.stopBGM();
+    const player = localPlayer.current;
+    return () => {
+      player.pause();
+      releaseTrack();
+      window.GameAudio.stopBGM();
+    };
   }, []);
 
   function tap() {
     const id = ++idRef.current;
-    window.GameAudio && window.GameAudio.startBGM("buddhist");
+    if (!trackUrl.current) window.GameAudio.startBGM("buddhist");
 
     malletRef.current?.getAnimations().forEach((animation) => animation.cancel());
     malletRef.current?.animate(
@@ -174,8 +220,23 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
         background: "radial-gradient(60% 50% at 50% 45%, rgba(200,162,75,.18), transparent 70%)",
       }} />
       <div style={{ position: "relative", zIndex: 1, height: "100%", display: "flex", flexDirection: "column" }}>
-        <ModeHeader onBack={onBack} title={t("佛教 · 木鱼", "Buddhist · Wooden Fish")} merit={merit} onDone={onDone} accent="var(--merit-wood-2)" />
+        <ModeHeader onBack={onBack} title={t("佛教 · 木鱼", "Buddhist · Wooden Fish")} merit={merit} onDone={onDone} accent="var(--merit-wood-2)" onMute={setMuted} />
         {sinsToOffset > 0 && <OffsetBar offset={offsetCount} total={sinsToOffset} />}
+        <div className="fish-music">
+          <input hidden ref={fileInput} type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac" onChange={chooseMusic} />
+          <div className="fish-music-actions">
+            <button type="button" onClick={() => fileInput.current.click()}>
+              <span aria-hidden="true">♫ </span>
+              {track ? t("更换音乐", "Change music") : t("选择本地音乐", "Choose local music")}
+            </button>
+            {track && <button type="button" onClick={() => restoreDefault()}>{t("恢复《心经》", "Use Heart Sutra")}</button>}
+          </div>
+          {track && <div className="fish-track" title={track}>{track}</div>}
+          <audio ref={localPlayer} hidden={!track} controls loop playsInline muted={muted}
+            onError={e => { if (trackUrl.current && e.currentTarget.error) restoreDefault(true); }} />
+          {failed && <div role="alert">{t("无法播放，已切回《心经》。请试试 MP3。", "Can't play this file. Restored Heart Sutra. Try MP3.")}</div>}
+          {track && muted && <div>{t("已静音，点上方喇叭开启声音", "Tap the speaker above to unmute")}</div>}
+        </div>
 
         <div style={{
           flex: 1, minHeight: 200, display: "flex", justifyContent: "center", alignItems: "center", position: "relative",
@@ -623,12 +684,13 @@ function PrayingFigure({ bow, bubble, lang }) {
 }
 
 // ─── Shared mode chrome ───────────────────────────────────────
-function ModeHeader({ onBack, title, merit, onDone, accent }) {
+function ModeHeader({ onBack, title, merit, onDone, accent, onMute }) {
   const { t } = useLanguage();
   const [muted, setMuted] = useState(window.GameAudio ? window.GameAudio.isMuted() : false);
   function toggleMute() {
     const m = !muted;
     setMuted(m);
+    onMute?.(m);
     window.GameAudio && window.GameAudio.setMuted(m);
   }
   return (
@@ -653,7 +715,7 @@ function ModeHeader({ onBack, title, merit, onDone, accent }) {
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <button
           onClick={toggleMute}
-          title={t("静音", "Mute")}
+          title={muted ? t("开启声音", "Unmute") : t("静音", "Mute")}
           style={{
             background: "transparent", border: 0, color: accent,
             font: "600 16px var(--font-body)", cursor: "pointer", width: 32,
