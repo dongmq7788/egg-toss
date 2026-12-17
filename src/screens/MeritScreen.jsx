@@ -144,11 +144,11 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
     malletRef.current?.animate(
       [
         { transform: "rotate(0deg)", offset: 0 },
-        { transform: "rotate(27deg)", offset: 0.43 },
-        { transform: "rotate(22deg)", offset: 0.56 },
+        { transform: "rotate(39deg)", offset: 120 / 290, easing: "ease-out" },
+        { transform: "rotate(-4deg)", offset: 0.86 },
         { transform: "rotate(0deg)", offset: 1 },
       ],
-      { duration: 290, easing: "cubic-bezier(.32,.04,.25,1)" }
+      { duration: 290, easing: "linear" }
     );
 
     // Sound, bounce and merit land exactly when the mallet reaches the fish.
@@ -184,6 +184,7 @@ function BuddhistMode({ merit, setMerit, offsetCount, sinsToOffset, onBack, onDo
           {floats.map((f) => <div key={f.id} className="float-up" style={{ left: `${f.x}%`, top: "30%" }}>+1</div>)}
           <button
             ref={fishRef}
+            aria-label={t("敲木鱼", "Tap the wooden fish")}
             onClick={tap}
             style={{ width: 240, height: 200, border: 0, background: "transparent", cursor: "pointer", padding: 0 }}
           >
@@ -228,13 +229,17 @@ function WoodenFishArt({ malletRef }) {
       <ellipse cx="80"  cy="65" rx="22" ry="10" fill="#E8B07A" opacity=".35" />
       <g
         ref={malletRef}
-        style={{ transformOrigin: "210px 25px", transformBox: "view-box" }}
+        style={{ transformOrigin: "230px 188px", transformBox: "view-box" }}
         aria-hidden="true"
       >
-        <line x1="210" y1="25" x2="150" y2="78" stroke="#6A4429" strokeWidth="10" strokeLinecap="round" />
-        <line x1="207" y1="28" x2="153" y2="75" stroke="#A8764C" strokeWidth="3" strokeLinecap="round" opacity=".65" />
-        <rect x="132" y="66" width="38" height="24" rx="12" fill="#6B4327" transform="rotate(-7 151 78)" />
-        <rect x="136" y="69" width="30" height="7" rx="3.5" fill="#B47D4D" opacity=".7" transform="rotate(-7 151 78)" />
+        <g transform="rotate(11 230 188)">
+          <rect x="165" y="182" width="71" height="12" rx="6" fill="#5d351f" />
+          <rect x="168" y="183" width="66" height="6" rx="3" fill="#b57a45" />
+          <rect x="181" y="182" width="5" height="12" rx="1" fill="#edbd70" />
+          <rect x="151" y="171" width="27" height="34" rx="11" fill="#572e18" />
+          <rect x="152" y="172" width="24" height="29" rx="10" fill="#96582e" />
+          <path d="M156 184 Q156 175 166 176" fill="none" stroke="#dca46b" strokeWidth="3" strokeLinecap="round" />
+        </g>
       </g>
     </svg>
   );

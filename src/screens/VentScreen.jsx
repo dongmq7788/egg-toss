@@ -43,6 +43,38 @@ export default function VentScreen({ onBack, onComplete }) {
   const stageRef = useRef(null);
   const idRef = useRef(0);
   const slapTickRef = useRef(0);
+  const players = useRef([]);
+  const [sound, setSound] = useState(() => localStorage.getItem("basta-effects") !== "off");
+
+  useEffect(() => {
+    if (phase !== "battle") return;
+    const pool = players.current;
+    for (const kind of ["egg", "cabbage", "slap"]) {
+      const clip = new Audio("/audio/" + kind + ".wav");
+      clip.preload = "auto";
+      pool.push({ kind, clip });
+    }
+    return () => {
+      pool.splice(0).forEach(({ clip }) => clip.pause());
+    };
+  }, [phase]);
+
+  function playEffect(kind) {
+    const pool = players.current;
+    const clips = pool.filter(item => item.kind === kind);
+    let player = clips.find(({ clip }) => clip.paused);
+    if (!player && clips.length < 5) {
+      player = { kind, clip: new Audio("/audio/" + kind + ".wav") };
+      pool.push(player);
+    }
+    const { clip } = player || clips.reduce((a, b) => a.clip.currentTime > b.clip.currentTime ? a : b);
+    clip.currentTime = 0;
+    clip.play().catch(error => {
+      if (error.name === "AbortError" || !pool.some(item => item.clip === clip)) return;
+      if (kind === "slap") window.GameAudio.slap();
+      else window.GameAudio.throwWhoosh(kind);
+    });
+  }
 
   useEffect(() => {
     setName((current) => Object.values(DEFAULT_NAMES).includes(current) ? DEFAULT_NAMES[lang] : current);
@@ -57,10 +89,7 @@ export default function VentScreen({ onBack, onComplete }) {
     const stage = stageRef.current?.getBoundingClientRect();
     if (!stage) return;
 
-    if (window.GameAudio) {
-      if (weapon === "slap") window.GameAudio.slap();
-      else window.GameAudio.throwWhoosh(weapon);
-    }
+    if (sound) playEffect(weapon);
 
     if (crimes.length) {
       const text = crimes[Math.floor(Math.random() * crimes.length)];
@@ -93,7 +122,6 @@ export default function VentScreen({ onBack, onComplete }) {
 
     setTimeout(() => {
       setProjectiles((p) => p.filter((x) => x.id !== id));
-      window.GameAudio && window.GameAudio.splat(weapon);
       const stick = stickRef.current?.headRect();
       if (stick) {
         const size = 56 + Math.random() * 24;
@@ -225,6 +253,18 @@ export default function VentScreen({ onBack, onComplete }) {
   return (
     <div className="screen" data-mode="vent">
       <div className="grain-layer" />
+      <button type="button" aria-pressed={sound}
+        onClick={() => {
+          setSound(!sound);
+          localStorage.setItem("basta-effects", sound ? "off" : "on");
+          if (sound) players.current.forEach(({ clip }) => clip.pause());
+          else playEffect(weapon);
+        }}
+        style={{ position: "absolute", top: "max(16px, env(safe-area-inset-top))", left: 16,
+          zIndex: 3, cursor: "pointer", background: "rgba(255,255,255,.88)", border: "1px solid #bad8cd",
+          borderRadius: 24, padding: "9px 14px", font: "700 14px var(--font-body)", color: "var(--vent-copy)" }}>
+        {sound ? t("🔊 音效开", "🔊 Sound on") : t("🔇 音效关", "🔇 Sound off")}
+      </button>
       <div style={{ position: "relative", zIndex: 1, height: "100%", display: "flex", flexDirection: "column" }}>
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "center",
